@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Car Rental</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; }
+    input, button { padding: 5px; margin: 5px; }
+    .section { border: 1px solid #ccc; padding: 15px; margin: 15px 0; border-radius: 8px; }
+    .car, .booking { border: 1px solid #aaa; padding: 10px; margin: 5px 0; border-radius: 5px; }
+    h2 { margin-top: 0; }
+  </style>
+</head>
+<body>
+  <h1>Car Rental</h1>
+
+  <!-- Registration -->
+  <div class="section">
+    <h2>Register</h2>
+    <input type="text" id="regName" placeholder="Name">
+    <input type="email" id="regEmail" placeholder="Email">
+    <input type="password" id="regPass" placeholder="Password">
+    <button onclick="register()">Register</button>
+  </div>
+
+  <!-- Login -->
+  <div class="section">
+    <h2>Login</h2>
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPass" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p>JWT Token: <span id="tokenDisplay" style="word-break: break-all;"></span></p>
+  </div>
+
+  <!-- Add Car (Admin) -->
+  <div class="section">
+    <h2>Add Car (Admin)</h2>
+    <input type="text" id="carName" placeholder="Car Name">
+    <input type="text" id="carModel" placeholder="Car Model">
+    <input type="number" id="carPrice" placeholder="Price Per Day">
+    <button onclick="addCar()">Add Car</button>
+  </div>
+
+  <!-- Cars -->
+  <div class="section">
+    <h2>Available Cars</h2>
+    <button onclick="getCars()">Load Cars</button>
+    <div id="cars"></div>
+  </div>
+
+  <!-- Booking -->
+  <div class="section">
+    <h2>Book Car</h2>
+    <input type="number" id="carId" placeholder="Car ID">
+    <input type="date" id="startDate">
+    <input type="date" id="endDate">
+    <button onclick="bookCar()">Book Car</button>
+  </div>
+
+  <!-- User Bookings -->
+  <div class="section">
+    <h2>Your Bookings</h2>
+    <button onclick="getBookings()">Load Bookings</button>
+    <div id="bookings"></div>
+  </div>
+
+  <script>
+    let token = "";
+
+    async function register() {
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPass').value;
+
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      alert(JSON.stringify(data));
+    }
+
+    async function login() {
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPass').value;
+
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.token) {
+        token = data.token;
+        document.getElementById('tokenDisplay').innerText = token;
+        alert("Login successful!");
+      } else {
+        alert(JSON.stringify(data));
+      }
+    }
+
+    async function addCar() {
+      const name = document.getElementById('carName').value;
+      const model = document.getElementById('carModel').value;
+      const pricePerDay = document.getElementById('carPrice').value;
+
+      const res = await fetch('/api/cars', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ name, model, pricePerDay })
+      });
+      const data = await res.json();
+      alert(JSON.stringify(data));
+      getCars(); // reload cars
+    }
+
+    async function getCars() {
+      const res = await fetch('/api/cars');
+      const cars = await res.json();
+      const carsDiv = document.getElementById('cars');
+      carsDiv.innerHTML = "";
+      cars.forEach(car => {
+        const div = document.createElement('div');
+        div.className = "car";
+        div.innerText = `ID: ${car.id}, Name: ${car.name}, Model: ${car.model}, Price/day: ${car.pricePerDay}, Available: ${car.available}`;
+        carsDiv.appendChild(div);
+      });
+    }
+
+    async function bookCar() {
+      const carId = document.getElementById('carId').value;
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ carId, startDate, endDate })
+      });
+      const data = await res.json();
+      alert(JSON.stringify(data));
+      getCars(); // update car availability
+    }
+
+    async function getBookings() {
+      const res = await fetch('/api/bookings', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const bookings = await res.json();
+      const bookingsDiv = document.getElementById('bookings');
+      bookingsDiv.innerHTML = "";
+      bookings.forEach(b => {
+        const div = document.createElement('div');
+        div.className = "booking";
+        div.innerText = `Booking ID: ${b.id}, Car: ${b.car.name}, From: ${new Date(b.startDate).toLocaleDateString()}, To: ${new Date(b.endDate).toLocaleDateString()}`;
+        bookingsDiv.appendChild(div);
+      });
+    }
+  </script>
+</body>
+</html>
